@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latihan UAS Pemrograman Web - 50 Soal Interaktif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .perspective { perspective: 1000px; }
+    .preserve-3d { transform-style: preserve-3d; transition: transform 0.6s; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .backface-hidden { backface-visibility: hidden; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-4xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="text-center mb-8">
+      <span class="px-3 py-1 text-xs font-semibold tracking-wider uppercase bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/30">
+        Persiapan UAS Pemrograman Web (Pertemuan 9–14)
+      </span>
+      <h1 class="text-3xl font-bold mt-3 bg-gradient-to-r from-indigo-400 to-cyan-300 bg-clip-text text-transparent">
+        50 Soal Latihan: Flashcard & Kuis
+      </h1>
+      <p class="text-slate-400 text-sm mt-1">
+        Grafik PHP • Library PDF • PhpSpreadsheet • Git • Web Hosting • API & DataTables
+      </p>
+    </header>
+
+    <!-- Controls & Filter -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 p-4 rounded-2xl mb-6">
+      <div class="flex gap-2">
+        <button id="btnModeQuiz" onclick="setMode('quiz')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow">
+          Mode Kuis PG
+        </button>
+        <button id="btnModeFlash" onclick="setMode('flashcard')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          Mode Flashcard
+        </button>
+      </div>
+
+      <select id="topicFilter" onchange="filterQuestions()" class="bg-slate-800 border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200">
+        <option value="ALL">Semua Topik (50 Soal)</option>
+        <option value="PhpSpreadsheet">1. PhpSpreadsheet & PhpOffice (1–10)</option>
+        <option value="PDF">2. Library PDF PHP (11–20)</option>
+        <option value="Grafik">3. Implementasi Grafik PHP (21–30)</option>
+        <option value="Git">4. Git & Version Control (31–40)</option>
+        <option value="Hosting">5. Web Hosting, API & DataTables (41–50)</option>
+      </select>
+
+      <div class="text-sm font-medium text-slate-300">
+        Skor: <span id="scoreDisplay" class="text-emerald-400 font-bold">0</span> / <span id="totalDisplay">50</span>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="w-full bg-slate-800 h-2 rounded-full mb-6 overflow-hidden">
+      <div id="progressBar" class="bg-gradient-to-r from-indigo-500 to-cyan-400 h-2 transition-all duration-300" style="width: 2%"></div>
+    </div>
+
+    <!-- QUIZ MODE CONTAINER -->
+    <div id="quizContainer" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <span id="qBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">Topik</span>
+        <span id="qNumber" class="text-sm text-slate-400 font-mono">Soal 1 / 50</span>
+      </div>
+      <h2 id="qText" class="text-lg font-semibold leading-relaxed mb-6">Pertanyaan...</h2>
+      <div id="optionsList" class="space-y-3"></div>
+      <div id="explanationBox" class="hidden mt-5 p-4 rounded-xl bg-slate-800/90 border border-slate-700 text-sm text-slate-300"></div>
+    </div>
+
+    <!-- FLASHCARD MODE CONTAINER -->
+    <div id="flashcardContainer" class="hidden perspective">
+      <div id="flashcardInner" onclick="flipCard()" class="relative w-full min-h-[320px] cursor-pointer preserve-3d">
+        <!-- Front -->
+        <div class="absolute inset-0 backface-hidden bg-slate-900 border border-slate-800 rounded-2xl p-8 flex flex-col justify-between shadow-xl">
+          <div class="flex justify-between items-center">
+            <span id="fcBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300">Topik</span>
+            <span id="fcNumber" class="text-sm text-slate-400 font-mono">Kartu 1 / 50</span>
+          </div>
+          <div class="my-auto py-6">
+            <p id="fcQuestion" class="text-xl font-semibold text-center leading-relaxed"></p>
+            <div id="fcOptionsPreview" class="mt-4 text-sm text-slate-400 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+          <p class="text-center text-xs text-slate-500">Klik kartu untuk membalik & melihat jawaban</p>
+        </div>
+        <!-- Back -->
+        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/40 rounded-2xl p-8 flex flex-col justify-between shadow-xl">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Jawaban Benar & Pembahasan</span>
+            <span id="fcNumberBack" class="text-sm text-slate-400 font-mono">1 / 50</span>
+          </div>
+          <div class="my-auto py-4 text-center">
+            <p id="fcAnswer" class="text-xl font-bold text-emerald-300 mb-4"></p>
+            <p id="fcExplanation" class="text-sm text-slate-200 leading-relaxed bg-slate-950/50 p-4 rounded-xl border border-slate-800"></p>
+          </div>
+          <p class="text-center text-xs text-slate-400">Klik kartu untuk kembali ke soal</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex items-center justify-between mt-6">
+      <button onclick="prevQuestion()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition">
+        ← Sebelumnya
+      </button>
+      <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs text-slate-400">
+        Reset Skor
+      </button>
+      <button onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold transition">
+        Selanjutnya →
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const allQuestions = [
+      // 1-10: PhpSpreadsheet & PhpOffice
+      { topic: "PhpSpreadsheet", q: "1. Apa fungsi utama dari library PhpSpreadsheet dalam pengembangan aplikasi PHP?", opts: ["Mengonversi video ke format MP4", "Membaca, memanipulasi, dan menulis file spreadsheet seperti Excel", "Mengelola routing HTTP pada server Apache", "Membuat animasi 3D di browser"], ans: 1, exp: "PhpSpreadsheet digunakan untuk mengolah dan memanipulasi data pada file spreadsheet (.xlsx, .xls, .csv) di PHP." },
+      { topic: "PhpSpreadsheet", q: "2. PhpSpreadsheet merupakan bagian dari ekosistem paket library PHP yang bernama...", opts: ["PhpDocument", "PhpOffice", "PhpTable", "PhpData"], ans: 1, exp: "PhpSpreadsheet berada di bawah organisasi/ekosistem PhpOffice." },
+      { topic: "PhpSpreadsheet", q: "3. Selain PhpSpreadsheet, dua library lain yang disediakan oleh PhpOffice adalah...", opts: ["FPDF dan mPDF", "PhpWord dan PhpPresentation", "Chart.js dan GD Library", "DataTables dan TinyMCE"], ans: 1, exp: "PhpOffice juga menyediakan PhpWord (dokumen Word) dan PhpPresentation (slide presentasi)." },
+      { topic: "PhpSpreadsheet", q: "4. Manakah contoh implementasi nyata PhpSpreadsheet dalam sistem informasi berbasis web?", opts: ["Mengimpor data dari file Excel ke database dan mengekspor laporan ke format spreadsheet", "Mengenkripsi koneksi HTTPS antara browser dan server", "Melakukan branching kode sumber proyek", "Menjalankan query DNS server"], ans: 0, exp: "PhpSpreadsheet umum dipakai untuk fitur Import Excel dan Export laporan ke format spreadsheet." },
+      { topic: "PhpSpreadsheet", q: "5. Tiga manfaat utama penggunaan PhpSpreadsheet bagi pengguna maupun organisasi menurut materi adalah...", opts: ["Gratis, ringan, dan tanpa database", "Peningkatan efisiensi, keakuratan, dan produktivitas pengelolaan data", "Otomatis membuat domain, hosting, dan SSL", "Menggantikan peran HTML, CSS, dan JavaScript"], ans: 1, exp: "Pengolahan data terstruktur dengan PhpSpreadsheet meningkatkan efisiensi, keakuratan (minim human error), dan produktivitas." },
+      { topic: "PhpSpreadsheet", q: "6. Fitur pengolahan data apa saja yang didukung oleh PhpSpreadsheet?", opts: ["Hanya membaca teks polos tanpa format", "Penyisipan data, penghapusan data, pencarian data, dan pengaturan format sel", "Hanya mencetak dokumen ke printer fisik", "Mengelola tabel routing jaringan"], ans: 1, exp: "PhpSpreadsheet mendukung penyisipan, penghapusan, pencarian data, hingga pemformatan sel (styling, formula, lebar kolom)." },
+      { topic: "PhpSpreadsheet", q: "7. Bagaimana PhpSpreadsheet membantu meningkatkan keakuratan pengolahan data?", opts: ["Menghapus seluruh data lama secara otomatis", "Meminimalkan kesalahan manual (human error) saat manipulasi data dalam jumlah besar", "Menolak semua file yang berukuran di atas 1 KB", "Mengubah semua angka menjadi teks"], ans: 1, exp: "Otomatisasi lewat fungsi library mengurangi kesalahan input atau kalkulasi manual." },
+      { topic: "PhpSpreadsheet", q: "8. Mengapa penerapan 'best practices' sangat ditekankan saat menggunakan PhpSpreadsheet?", opts: ["Agar ukuran file menjadi sangat besar", "Untuk memastikan keakuratan dan efisiensi memori/performa dalam pengolahan data", "Supaya file Excel tidak bisa dibuka di Microsoft Excel", "Agar tidak memerlukan PHP versi terbaru"], ans: 1, exp: "Best practices (seperti validasi data impor dan manajemen memori) menjaga keakuratan serta efisiensi aplikasi." },
+      { topic: "PhpSpreadsheet", q: "9. Library PhpOffice yang tepat digunakan jika aplikasi PHP perlu membuat file presentasi (.pptx) secara otomatis adalah...", opts: ["PhpSpreadsheet", "PhpPresentation", "PhpWord", "TCPDF"], ans: 1, exp: "PhpPresentation adalah pustaka PhpOffice khusus untuk memanipulasi file presentasi." },
+      { topic: "PhpSpreadsheet", q: "10. Perintah Composer standar untuk memasang PhpSpreadsheet di proyek Laravel adalah...", opts: ["composer require phpoffice/phpspreadsheet", "npm install phpspreadsheet", "git clone phpspreadsheet", "php artisan make:excel"], ans: 0, exp: "PhpSpreadsheet diinstal melalui Composer dengan paket phpoffice/phpspreadsheet." },
+
+      // 11-20: Library PDF PHP
+      { topic: "PDF", q: "11. Apa tujuan utama pemanfaatan library PDF dalam aplikasi PHP?", opts: ["Membuat, mengedit, dan mengonversi dokumen menjadi format PDF seperti laporan dan faktur", "Mengelola versi kode program tim", "Menyimpan file website agar online 24/7", "Membuat grafik interaktif berbasis Canvas"], ans: 0, exp: "Library PDF memungkinkan aplikasi PHP menghasilkan faktur, laporan, atau sertifikat dalam format PDF." },
+      { topic: "PDF", q: "12. Tiga contoh library PDF populer untuk bahasa pemrograman PHP yang disebutkan dalam materi adalah...", opts: ["FPDF, TCPDF, dan mPDF", "PhpWord, PhpExcel, dan PhpPPT", "Chart.js, D3.js, dan Highcharts", "Git, SVN, dan Mercurial"], ans: 0, exp: "FPDF, TCPDF, dan mPDF merupakan tiga pustaka PDF paling populer di ekosistem PHP." },
+      { topic: "PDF", q: "13. Kelebihan utama menggunakan pustaka PDF dibandingkan cetak halaman browser biasa adalah...", opts: ["Tidak memerlukan kode PHP sama sekali", "Kontrol yang lebih baik terhadap tata letak (layout), font, dan elemen halaman dokumen", "Ukuran file selalu 0 byte", "Otomatis mengunggah dokumen ke media sosial"], ans: 1, exp: "Pustaka PDF memberi kontrol presisi terhadap margin, posisi elemen, jenis font, dan ukuran kertas." },
+      { topic: "PDF", q: "14. Library PDF manakah yang terkenal sangat memudahkan konversi langsung dari template HTML dan CSS menjadi PDF?", opts: ["mPDF", "GD Library", "PhpPresentation", "Git Flow"], ans: 0, exp: "mPDF dirancang untuk merender markup HTML dan CSS langsung menjadi dokumen PDF." },
+      { topic: "PDF", q: "15. Apa yang harus diperhatikan terkait performa aplikasi saat mengintegrasikan library PDF?", opts: ["Proses rendering PDF berukuran besar dapat membebani memori (RAM) dan CPU server", "PDF membuat koneksi internet pengguna terputus", "Library PDF menghapus cache DNS", "PDF hanya berjalan di sistem operasi Linux"], ans: 0, exp: "Pembuatan dokumen PDF kompleks membutuhkan sumber daya memori dan waktu proses server yang perlu dioptimalkan." },
+      { topic: "PDF", q: "16. Aspek keamanan dokumen pada library PDF dapat diterapkan melalui fitur...", opts: ["Enkripsi dokumen, proteksi password, dan pembatasan hak cetak/edit", "Menghapus sertifikat SSL pada domain", "Membuka akses publik ke folder .env", "Menonaktifkan validasi input"], ans: 0, exp: "Pustaka PDF (seperti TCPDF/mPDF) mendukung enkripsi dan password untuk melindungi dokumen sensitif." },
+      { topic: "PDF", q: "17. Mengapa pengujian (testing) terhadap fitur pembuatan PDF sangat penting dilakukan?", opts: ["Untuk memastikan tata letak, font, dan isi dokumen yang dihasilkan akurat serta tidak terpotong", "Untuk mempercepat propagasi domain", "Untuk mengganti database MySQL ke PostgreSQL", "Untuk mengurangi jumlah commit di Git"], ans: 0, exp: "Pengujian memastikan hasil cetak PDF sesuai desain tanpa layout berantakan atau karakter rusak." },
+      { topic: "PDF", q: "18. Kegiatan pemeliharaan (maintenance) pustaka PDF dalam aplikasi PHP mencakup...", opts: ["Pembaruan versi library, penyesuaian template, dan penanganan bug/masalah yang muncul", "Membeli nama domain baru setiap bulan", "Menghapus seluruh riwayat repository Git", "Mengubah semua pie chart menjadi bar chart"], ans: 0, exp: "Pemeliharaan meliputi update versi pustaka untuk keamanan/kompatibilitas serta perbaikan kendala." },
+      { topic: "PDF", q: "19. Pustaka PDF murni PHP yang ringan tanpa dependensi eksternal dan bekerja berbasis koordinat sel adalah...", opts: ["FPDF", "Chart.js", "DataTables", "Laragon"], ans: 0, exp: "FPDF (Free PDF) adalah class PHP murni yang ringan dan tidak membutuhkan pustaka tambahan." },
+      { topic: "PDF", q: "20. Library PDF yang mendukung penuh karakter Unicode (UTF-8), barcode, dan QR Code bawaan adalah...", opts: ["TCPDF", "GD Library", "PhpWord", "TinyMCE"], ans: 0, exp: "TCPDF dikenal memiliki dukungan lengkap untuk UTF-8, barcode 1D/2D (QR Code), dan enkripsi." },
+
+      // 21-30: Implementasi Grafik dengan PHP
+      { topic: "Grafik", q: "21. Apa manfaat utama visualisasi data menggunakan grafik pada aplikasi web?", opts: ["Mempermudah pengguna memahami informasi serta mengidentifikasi pola dan tren data", "Menyembunyikan data asli dari pengguna", "Menggantikan fungsi database relasional", "Memperbesar ukuran halaman web"], ans: 0, exp: "Grafik mengubah angka mentah menjadi visual yang mudah dipahami untuk melihat pola dan tren." },
+      { topic: "Grafik", q: "22. Jenis grafik yang paling tepat digunakan untuk menunjukkan proporsi atau persentase bagian dari suatu keseluruhan adalah...", opts: ["Pie chart", "Scatter plot", "Line chart", "Histogram"], ans: 0, exp: "Pie chart (diagram lingkaran) dirancang untuk menampilkan komposisi/proporsi bagian terhadap total 100%." },
+      { topic: "Grafik", q: "23. Jenis grafik yang paling efektif untuk menampilkan tren perubahan data secara kontinu dari waktu ke waktu adalah...", opts: ["Line chart", "Pie chart", "Scatter plot", "Radar chart"], ans: 0, exp: "Line chart (diagram garis) sangat ideal menggambarkan kenaikan atau penurunan tren berdasarkan urutan waktu." },
+      { topic: "Grafik", q: "24. Dua pendekatan implementasi grafik dalam PHP yang disebutkan dalam materi adalah menggunakan...", opts: ["Library khusus seperti Chart.js atau pustaka bawaan PHP seperti GD Library", "FPDF atau TCPDF", "PhpWord atau PhpPresentation", "Git Init atau Git Push"], ans: 0, exp: "PHP dapat mengirimkan data ke Chart.js (sisi klien) atau merender gambar grafik langsung memakai GD Library (sisi server)." },
+      { topic: "Grafik", q: "25. Bagaimana cara mengoptimalkan kinerja saat menyajikan grafik berbasis data besar di PHP?", opts: ["Menerapkan teknik caching untuk mengurangi beban query dan pemrosesan server", "Menonaktifkan seluruh indeks database", "Memuat ulang seluruh server setiap 5 detik", "Menghapus validasi input pengguna"], ans: 0, exp: "Caching menyimpan hasil olahan data grafik sementara sehingga server tidak perlu menghitung ulang di setiap request." },
+      { topic: "Grafik", q: "26. Fitur interaktivitas pada grafik modern (seperti Chart.js) memungkinkan pengguna untuk...", opts: ["Melihat detail data (tooltip) saat mengarahkan kursor atau mengeklik elemen grafik", "Mengubah password administrator server", "Menghapus tabel database secara langsung", "Mengompilasi kode C++ di browser"], ans: 0, exp: "Interaktivitas seperti hover tooltip dan klik meningkatkan keterlibatan pengguna dalam mengeksplorasi data." },
+      { topic: "Grafik", q: "27. Dalam analisis data lanjutan, grafik yang efektif dapat membantu proses...", opts: ["Peramalan (forecasting), regresi, dan pengidentifikasian anomali data", "Konfigurasi DNS dan nameserver", "Kompresi file ZIP dan RAR", "Instalasi sistem operasi Linux"], ans: 0, exp: "Visualisasi data memudahkan deteksi anomali (pencilan), analisis regresi, dan peramalan tren." },
+      { topic: "Grafik", q: "28. Mengapa penerapan etika sangat penting dalam menyajikan data melalui grafik?", opts: ["Untuk menghindari bias dan kesalahan interpretasi informasi oleh pembaca", "Agar warna grafik selalu hitam putih", "Supaya grafik tidak bisa di-zoom", "Agar ukuran file gambar lebih kecil"], ans: 0, exp: "Manipulasi skala sumbu atau pemotongan data yang tidak etis dapat menyesatkan pembaca." },
+      { topic: "Grafik", q: "29. Langkah keamanan data apa yang harus diterapkan saat menyajikan data sensitif dalam grafik?", opts: ["Pengaturan hak akses (otorisasi), enkripsi, dan validasi input", "Membagikan kredensial database di kode JavaScript", "Menonaktifkan sertifikat SSL", "Mengizinkan semua pengguna anonim mengedit data"], ans: 0, exp: "Hak akses dan validasi memastikan hanya pengguna berwenang yang dapat melihat data grafik." },
+      { topic: "Grafik", q: "30. Jenis grafik yang digunakan untuk melihat hubungan atau korelasi antara dua variabel numerik adalah...", opts: ["Scatter plot", "Pie chart", "Donut chart", "Gantt chart"], ans: 0, exp: "Scatter plot (diagram tebar) memetakan titik koordinat dua variabel untuk melihat pola korelasinya." },
+
+      // 31-40: Git & Version Control
+      { topic: "Git", q: "31. Apa definisi yang paling tepat mengenai Git?", opts: ["Sistem version control terdistribusi untuk mengelola perubahan file dan proyek secara kolaboratif", "Layanan penyewaan server fisik untuk website", "Library PHP untuk membuat file Excel", "Framework CSS untuk mendesain antarmuka"], ans: 0, exp: "Git adalah Distributed Version Control System (DVCS) untuk melacak perubahan dan kolaborasi kode." },
+      { topic: "Git", q: "32. Siapakah pencipta Git dan pada tahun berapa Git pertama kali dikembangkan?", opts: ["Linus Torvalds pada tahun 2005", "Rasmus Lerdorf pada tahun 1995", "Taylor Otwell pada tahun 2011", "Tim Berners-Lee pada tahun 1991"], ans: 0, exp: "Git diciptakan oleh Linus Torvalds pada tahun 2005 untuk mengelola pengembangan kernel Linux." },
+      { topic: "Git", q: "33. Apa fungsi dari 'branch' dalam konsep dasar Git?", opts: ["Jalur pengembangan alternatif untuk mengerjakan fitur atau perbaikan tanpa mengganggu branch utama", "Menghapus seluruh proyek dari komputer lokal", "Mengunggah file database ke shared hosting", "Mengenkripsi koneksi antara browser dan server"], ans: 0, exp: "Branch memungkinkan isolasi pekerjaan fitur/bugfix secara paralel sebelum digabungkan (merge) ke branch utama." },
+      { topic: "Git", q: "34. Titik penyimpanan di mana semua perubahan yang telah di-stage dibundel menjadi satu beserta pesan deskriptif disebut...", opts: ["Commit", "Domain", "Hosting", "Staging"], ans: 0, exp: "Commit adalah snapshot riwayat perubahan yang disertai pesan penjelasan." },
+      { topic: "Git", q: "35. Perintah Git yang digunakan untuk membuat atau menginisialisasi repository baru di direktori lokal adalah...", opts: ["git init", "git push", "git pull", "git merge"], ans: 0, exp: "'git init' membuat folder tersembunyi .git untuk memulai pelacakan versi di proyek baru." },
+      { topic: "Git", q: "36. Urutan perintah dasar Git yang benar untuk mencatat perubahan lokal dan mengirimkannya ke repository remote adalah...", opts: ["git add → git commit → git push", "git push → git init → git add", "git commit → git push → git add", "git init → git push → git commit"], ans: 0, exp: "File ditambahkan ke staging area (git add), disimpan ke riwayat lokal (git commit), lalu dikirim ke server remote (git push)." },
+      { topic: "Git", q: "37. Apa fungsi dari perintah 'git add'?", opts: ["Menambahkan perubahan file dari working directory ke staging area sebelum di-commit", "Menghapus repository remote di GitHub", "Membuat branch baru secara otomatis", "Mengunduh seluruh proyek dari internet"], ans: 0, exp: "'git add' memilih file mana saja yang siap disertakan dalam commit berikutnya." },
+      { topic: "Git", q: "38. Model alur kerja Git populer yang memisahkan aktivitas pengembangan fitur, perbaikan bug, dan rilis disebut...", opts: ["Git Flow", "Waterfall Hosting", "Shared Branching", "SSL Flow"], ans: 0, exp: "Git Flow mengatur struktur branch (main, develop, feature, release, hotfix) agar pengembangan tim tertib." },
+      { topic: "Git", q: "39. Kapan terjadinya 'merge conflict' dalam kolaborasi menggunakan Git?", opts: ["Ketika dua atau lebih pengembang mengubah bagian/baris yang sama pada file yang sama lalu menggabungkannya", "Ketika ukuran repository melebihi 1 MB", "Ketika pengguna lupa membeli nama domain", "Ketika file PDF tidak memiliki password"], ans: 0, exp: "Konflik terjadi saat Git tidak bisa menggabungkan perubahan otomatis karena baris yang sama diubah secara berbeda." },
+      { topic: "Git", q: "40. Apa yang dimaksud dengan 'repository' dalam Git?", opts: ["Tempat penyimpanan proyek beserta seluruh riwayat perubahan dan cabangnya", "Panel kontrol untuk mengatur DNS hosting", "Plugin jQuery untuk pencarian tabel", "Library PHP pembuat grafik batang"], ans: 0, exp: "Repository adalah wadah utama proyek yang menyimpan kode sumber dan seluruh histori versinya." },
+
+      // 41-50: Web Hosting, API, DataTables & WYSIWYG
+      { topic: "Hosting", q: "41. Apa perbedaan mendasar antara domain dan web hosting?", opts: ["Domain adalah alamat web untuk mengakses situs, sedangkan web hosting adalah tempat penyimpanan data situs di server", "Domain adalah ruang server fisik, sedangkan hosting adalah alamat IP", "Domain hanya untuk website gratis, sedangkan hosting untuk website berbayar", "Tidak ada perbedaan karena keduanya adalah istilah yang sama"], ans: 0, exp: "Domain ibarat alamat rumah, sedangkan web hosting adalah bangunan/tanah tempat isi website disimpan." },
+      { topic: "Hosting", q: "42. Jenis web hosting di mana beberapa situs web berbagi sumber daya (CPU, RAM) pada satu server fisik yang sama adalah...", opts: ["Shared hosting", "Dedicated hosting", "VPS hosting", "Colocation hosting"], ans: 0, exp: "Shared hosting membagi resource satu server ke banyak pengguna sehingga biayanya paling terjangkau." },
+      { topic: "Hosting", q: "43. Jenis hosting yang memberikan ruang virtual terisolasi di dalam server dengan kontrol dan resource lebih besar daripada shared hosting adalah...", opts: ["VPS (Virtual Private Server) hosting", "Shared hosting", "Free static hosting", "Localhost Laragon"], ans: 0, exp: "VPS membagi server fisik secara virtual dengan alokasi resource terjamin dan akses administrator." },
+      { topic: "Hosting", q: "44. Perusahaan besar dengan kebutuhan bandwidth sangat tinggi dan kontrol penuh atas satu server fisik utuh sebaiknya memilih...", opts: ["Dedicated hosting", "Shared hosting", "GitHub Pages", "Localhost"], ans: 0, exp: "Dedicated hosting menyewakan satu server fisik penuh eksklusif untuk satu klien." },
+      { topic: "Hosting", q: "45. Konfigurasi awal yang wajib dilakukan setelah mendaftar hosting dan domain agar nama domain mengarah ke server hosting adalah...", opts: ["Pengaturan DNS (Domain Name System)", "Menjalankan git init", "Menginstal PhpWord", "Membuat pie chart"], ans: 0, exp: "Pengaturan DNS (seperti Nameserver atau A Record) menghubungkan nama domain ke alamat IP server hosting." },
+      { topic: "Hosting", q: "46. Apa fungsi utama sertifikat SSL (Secure Socket Layer) pada web hosting?", opts: ["Mengenkripsi data yang ditransfer antara browser pengguna dan server untuk melindungi informasi sensitif", "Mempercepat pembuatan file Excel", "Menambah kapasitas penyimpanan hard disk server", "Menggantikan fungsi backup otomatis"], ans: 0, exp: "SSL mengamankan komunikasi lewat protokol HTTPS agar data login/pembayaran tidak disadap." },
+      { topic: "Hosting", q: "47. Mengapa fitur backup otomatis pada penyedia web hosting sangat krusial?", opts: ["Untuk menghindari kehilangan data permanen dan mempercepat pemulihan situs jika terjadi kerusakan atau serangan", "Untuk mengubah tampilan CSS menjadi Tailwind", "Untuk menghapus log error PHP", "Untuk mengurangi biaya perpanjangan domain"], ans: 0, exp: "Backup rutin memastikan data website dapat dipulihkan (restore) sewaktu-waktu jika terjadi insiden." },
+      { topic: "Hosting", q: "48. Dalam materi pertemuan 9 (API), format pertukaran data yang paling umum dan ringan digunakan pada REST API web modern adalah...", opts: ["JSON (JavaScript Object Notation)", "PDF", "XLSX", "PPTX"], ans: 0, exp: "JSON ringan, mudah dibaca manusia, dan didukung penuh oleh PHP (json_encode/json_decode) maupun JavaScript." },
+      { topic: "Hosting", q: "49. Fungsi utama plugin DataTables (Pertemuan 13) pada tabel HTML di aplikasi web adalah...", opts: ["Menambahkan fitur pencarian instan, pengurutan kolom (sorting), dan paginasi secara interaktif", "Mengonversi tabel HTML menjadi file video", "Menghubungkan Git lokal ke GitHub", "Mengenkripsi password user di database"], ans: 0, exp: "DataTables meningkatkan fungsionalitas tabel HTML standar dengan search, sort, dan pagination." },
+      { topic: "Hosting", q: "50. Apa kepanjangan dan fungsi dari editor WYSIWYG (Pertemuan 13) seperti TinyMCE atau CKEditor?", opts: ["What You See Is What You Get; memungkinkan pengguna memformat artikel/teks kaya fitur seperti di pengolah kata", "What You Save Is What You Get; library untuk menyimpan file Excel", "Web Yield System Interface; panel kontrol hosting", "Write Your Script In Your Git; perintah terminal Git"], ans: 0, exp: "WYSIWYG menampilkan hasil format teks (bold, list, gambar) secara visual persis seperti hasil akhirnya." }
+    ];
+
+    let filtered = [...allQuestions];
+    let currentIdx = 0;
+    let mode = 'quiz';
+    let score = 0;
+    let answered = {};
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById('quizContainer').classList.toggle('hidden', mode !== 'quiz');
+      document.getElementById('flashcardContainer').classList.toggle('hidden', mode !== 'flashcard');
+
+      document.getElementById('btnModeQuiz').className = mode === 'quiz'
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+
+      document.getElementById('btnModeFlash').className = mode === 'flashcard'
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+
+      render();
+    }
+
+    function filterQuestions() {
+      const val = document.getElementById('topicFilter').value;
+      filtered = val === 'ALL' ? [...allQuestions] : allQuestions.filter(item => item.topic === val);
+      currentIdx = 0;
+      render();
+    }
+
+    function render() {
+      const item = filtered[currentIdx];
+      const globalIdx = allQuestions.indexOf(item);
+      const total = filtered.length;
+
+      document.getElementById('totalDisplay').textContent = allQuestions.length;
+      document.getElementById('scoreDisplay').textContent = score;
+      document.getElementById('progressBar').style.width = `${((currentIdx + 1) / total) * 100}%`;
+
+      // Render Quiz Mode
+      document.getElementById('qBadge').textContent = item.topic;
+      document.getElementById('qNumber').textContent = `Soal ${currentIdx + 1} / ${total}`;
+      document.getElementById('qText').textContent = item.q;
+
+      const optList = document.getElementById('optionsList');
+      const expBox = document.getElementById('explanationBox');
+      optList.innerHTML = '';
+
+      const userChoice = answered[globalIdx];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      item.opts.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        let style = 'bg-slate-800/70 border-slate-700 hover:border-indigo-500 text-slate-200';
+
+        if (userChoice !== undefined) {
+          if (i === item.ans) {
+            style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-semibold';
+          } else if (i === userChoice) {
+            style = 'bg-rose-500/20 border-rose-500 text-rose-200';
+          } else {
+            style = 'bg-slate-800/40 border-slate-800 text-slate-500';
+          }
+        }
+
+        btn.className = `w-full text-left p-4 rounded-xl border transition flex items-start gap-3 ${style}`;
+        btn.innerHTML = `<span class="font-bold text-indigo-400">${letters[i]}.</span> <span>${opt}</span>`;
+        btn.onclick = () => selectAnswer(globalIdx, i);
+        optList.appendChild(btn);
+      });
+
+      if (userChoice !== undefined) {
+        expBox.classList.remove('hidden');
+        const isCorrect = userChoice === item.ans;
+        expBox.innerHTML = `<strong class="${isCorrect ? 'text-emerald-400' : 'text-rose-400'}">${isCorrect ? '✓ Tepat!' : '✗ Kurang Tepat.'}</strong> ${item.exp}`;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Render Flashcard Mode
+      document.getElementById('flashcardInner').classList.remove('rotate-y-180');
+      document.getElementById('fcBadge').textContent = item.topic;
+      document.getElementById('fcNumber').textContent = `Kartu ${currentIdx + 1} / ${total}`;
+      document.getElementById('fcNumberBack').textContent = `${currentIdx + 1} / ${total}`;
+      document.getElementById('fcQuestion').textContent = item.q;
+      document.getElementById('fcOptionsPreview').innerHTML = item.opts
+        .map((o, i) => `<div class="bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-800"><b class="text-indigo-400">${letters[i]}.</b> ${o}</div>`)
+        .join('');
+      document.getElementById('fcAnswer').textContent = `${letters[item.ans]}. ${item.opts[item.ans]}`;
+      document.getElementById('fcExplanation').textContent = item.exp;
+    }
+
+    function selectAnswer(globalIdx, choiceIdx) {
+      if (answered[globalIdx] !== undefined) return;
+      answered[globalIdx] = choiceIdx;
+      if (choiceIdx === allQuestions[globalIdx].ans) score++;
+      render();
+    }
+
+    function flipCard() {
+      document.getElementById('flashcardInner').classList.toggle('rotate-y-180');
+    }
+
+    function nextQuestion() {
+      if (currentIdx < filtered.length - 1) {
+        currentIdx++;
+        render();
+      }
+    }
+
+    function prevQuestion() {
+      if (currentIdx > 0) {
+        currentIdx--;
+        render();
+      }
+    }
+
+    function resetQuiz() {
+      score = 0;
+      answered = {};
+      currentIdx = 0;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
